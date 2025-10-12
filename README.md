@@ -12,8 +12,6 @@
 
 ---
 
-## Rappel du sujet — Gestion de trains
-
 ## 🧾 Rappel du sujet — Gestion de trains
 
 Les **gares** possèdent un nom, une adresse, une ville et une zone horaire (GMT). Il est possible que plusieurs gares aient le même nom, mais les noms des gares d'une même ville sont tous différents.
@@ -34,7 +32,7 @@ Il existe deux types de voyageurs : les **occasionnels** et les **réguliers**, 
 
 ---
 
-## 🧱 Présentation de la modélisation
+## 🌐 Présentation de la modélisation
 
 L’élément central de la modélisation est le **billet**, qui matérialise concrètement le voyage d’un **voyageur** sur un **train**, dans le cadre d’un **voyage** appartenant à une **ligne**. Toute la structure de données s’organise autour de ce lien.
 
