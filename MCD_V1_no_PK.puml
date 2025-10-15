@@ -37,7 +37,7 @@ entity "Ligne" as Ligne {
 }
 
 entity "LigneGare" as LigneGare {
-  *ordre : int {KEY}
+  ordre : int
 }
 
 entity "Voyage" as Voyage {
@@ -71,7 +71,7 @@ entity "Reservation" as Reservation {
 }
 
 entity "Billet" as Billet {
-  *num_place : int {KEY}
+  num_place : int
 }
 
 entity "Assurance" as Assurance {
@@ -103,7 +103,9 @@ Train <|-- TGV
 Train <|-- TER
 Train <|-- INTERCITE
 Train "1..*" -- "1" LigneGare : possède <
-Train "1..*" -- "1" Voyage : réalise >
+Train "1..*" -- "1..*" Voyage : réalise >
+RefVoyageTrain -[Dashed]- Train
+RefVoyageTrain -[Dashed]- Voyage
 
 Gare "1..*" -- "1" LigneGare : dessert <
 Gare "1" -- "1..*" Hotel : propose >
@@ -119,7 +121,7 @@ Voyage "1" -- "1..*" Trajet : couvre >
 Trajet "1..*" -- "1" Billet : comporte <
 
 Billet "1" -- "0..1" Assurance : Possède >
-Billet "1" -- "1..*" Train : pour >
+Billet "1..*" -- "1" Train : pour <
 
 Voyageur "1" -- "0..*" Reservation : fait >
 
@@ -191,7 +193,60 @@ Autorisations :
 	•	Gare, Voyage, Train, Calendrier
 	•	Aucun accès à la billetterie.
 
+
+----' Version avec contraintes et clés primaires
+
+Gare(#id_gare int, nom string, adresse string, ville string, zone_horaire string)
+  -- Contraintes: UNIQUE(ville, nom)
+
+Hotel(#id_hotel int, nom string, adresse string, telephone string, site_web string,
+      id_gare => Gare int)
+
+Taxi(#id_service int, nom string, telephone string, site_web string,
+     id_gare => Gare int)
+
+TransportPublic(#id_tp int, reseau string, lignes string, site_web string,
+                id_gare => Gare int)
+
+Ligne(#id_ligne int, nom string)
+
+-- Ordre des gares sur la ligne
+LigneGare(#id_ligne => Ligne int, #ordre int, id_gare => Gare int)
+  -- PK(id_ligne, ordre), et UNIQUE(id_ligne, id_gare)
+
+Voyageur(#id_voyageur int, nom string, prenom string, type string, adresse string, num_tel string, statut string)
+
+Reservation(#id_reservation int, id_voyageur => Voyageur int, moyen_paiement string)
+
+Train(#num_train int)
+TGV(#num_train => Train int, v_max int, wagon_bar bool, nb_places_1ere int, nb_places_2nde int)
+TER(#num_train => Train int, nb_places_1ere int, nb_places_2nde int)
+INTERCITE(#num_train => Train int)
+
+-- Un voyage appartient à une ligne; pas de gare_depart redondante ici
+Voyage(#id_voyage int, depart time, arrive time, duree interval, id_ligne => Ligne int, id_calendrier => Calendrier int)
+
+-- Relation N–N entre Voyage et Train
+RefVoyageTrain(#id_voyage => Voyage int, #num_train => Train int)
+
+Calendrier(#id_calendrier int, jours_feries date, jour date)
+  -- Unique(id_voyage, jour)
+
+Assurance(#id_assurance int, annuler bool, modifier bool)
+
+Billet(#id_billet int, id_reservation => Reservation int, id_assurance => Assurance int NULL)
+
+-- Un billet peut comporter plusieurs trajets (segments) avec train & place par segment
+Trajet(#id_trajet int, id_billet => Billet int, id_voyage => Voyage int,
+      rang int,
+      ordre_depart int,
+      ordre_arrivee int)
+
+  -- Unique(id_billet, rang)
+  CHECK (ordre_depart < ordre_arrivee)
+
 '/
+
 
 
 @enduml
