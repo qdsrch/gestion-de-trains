@@ -1,0 +1,118 @@
+/'
+ajouter LigneGare dans NDC
+Ligne: nom de la ligne associee au voyage, plus conceptuel
+Voyage: comporte seulement la gare de depart et d'arrivee finale, comporte plusieurs Trajets
+Trajet: comporte gare de depart, d'arrivee et gare_intermediaire
+
+1. Administrateur du système
+Role:
+	•	Responsable du maintien et de la configuration de la base.
+	•	Gère les utilisateurs et leurs droits.
+	•	Supervise les sauvegardes, restaurations et mises à jour.
+Autorisation:
+	•	Lecture / écriture / suppression sur toutes les tables.
+	•	Création et suppression de tables.
+	•	Gestion des comptes utilisateurs.
+
+Planificateur:
+Role:
+	•	Planifie les lignes, les voyages et les horaires.
+	•	Affecte les trains aux lignes.
+	•	Gère les calendriers et les jours fériés.
+Autorisation:
+	•	Lecture / écriture / modification sur :
+	•	  Ligne, LigneGare, Voyage, Calendrier, Train, Voyage_arret
+	•	Lecture seule sur :
+	•	  Gare, Hotel, Taxi, TransportPublic
+	•	Aucun accès à :
+	•	  Billet, Reservation, Voyageur, Assurance
+  
+Agent de vente:
+Rôle :
+	•	Crée les réservations pour les voyageurs.
+	•	Émet les billets et les associe aux voyages.
+	•	Informe les clients sur les horaires disponibles.
+Autorisations :
+	•	Lecture / écriture sur :
+	•	Reservation, Billet, Assurance, Voyageur
+	•	Lecture seule sur :
+	•	Gare, Train, Voyage, Calendrier
+	•	Aucun accès à :
+	•	Ligne, LigneGare
+
+Voyageur:
+Rôle :
+	•	Consulte les horaires, les lignes et les disponibilités.
+	•	Crée une réservation et achète un billet.
+	•	Peut modifier ou annuler selon son assurance.
+Autorisations :
+	•	Lecture seule sur :
+	•	Gare, Ligne, Voyage, Calendrier, Train, Hotel, Taxi, TransportPublic
+	•	Création et modification sur :
+	•	Reservation, Billet (limité à ses propres données)
+	•	Aucun accès aux données d’autres voyageurs.
+
+Agent de gare:
+Rôle :
+	•	Met à jour les informations locales de la gare : hôtels, taxis, transports publics.
+	•	Fournit les horaires locaux aux voyageurs.
+Autorisations :
+	•	Lecture / écriture sur :
+	•	Hotel, Taxi, TransportPublic
+	•	Lecture seule sur :
+	•	Gare, Voyage, Train, Calendrier
+	•	Aucun accès à la billetterie.
+
+
+----' Version avec contraintes et clés primaires
+
+Gare(#id_gare int, nom string, adresse string, ville string, zone_horaire string)
+  -- Contraintes: UNIQUE(ville, nom)
+
+Hotel(#id_hotel int, nom string, adresse string, telephone string, site_web string,
+      id_gare => Gare int)
+
+Taxi(#id_service int, nom string, telephone string, site_web string,
+     id_gare => Gare int)
+
+TransportPublic(#id_tp int, reseau string, lignes string, site_web string,
+                id_gare => Gare int)
+
+Ligne(#id_ligne int, nom string)
+
+-- Ordre des gares sur la ligne
+LigneGare(#id_ligne => Ligne int, #ordre int, id_gare => Gare int)
+  -- PK(id_ligne, ordre), et UNIQUE(id_ligne, id_gare)
+
+Voyageur(#id_voyageur int, nom string, prenom string, type string, adresse string, num_tel string, statut string)
+
+Reservation(#id_reservation int, id_voyageur => Voyageur int, moyen_paiement string)
+
+Train(#num_train int)
+TGV(#num_train => Train int, v_max int, wagon_bar bool, nb_places_1ere int, nb_places_2nde int)
+TER(#num_train => Train int, nb_places_1ere int, nb_places_2nde int)
+INTERCITE(#num_train => Train int)
+
+-- Un voyage appartient à une ligne; pas de gare_depart redondante ici
+Voyage(#id_voyage int, depart time, arrive time, duree interval, id_ligne => Ligne int, id_calendrier => Calendrier int)
+
+-- Relation N–N entre Voyage et Train
+RefVoyageTrain(#id_voyage => Voyage int, #num_train => Train int)
+
+Calendrier(#id_calendrier int, jours_feries date, jour date)
+  -- Unique(id_voyage, jour)
+
+Assurance(#id_assurance int, annuler bool, modifier bool)
+
+Billet(#id_billet int, id_reservation => Reservation int, id_assurance => Assurance int NULL)
+
+-- Un billet peut comporter plusieurs trajets (segments) avec train & place par segment
+Trajet(#id_trajet int, id_billet => Billet int, id_voyage => Voyage int,
+      rang int,
+      ordre_depart int,
+      ordre_arrivee int)
+
+  -- Unique(id_billet, rang)
+  CHECK (ordre_depart < ordre_arrivee)
+
+'/
