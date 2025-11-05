@@ -4,7 +4,18 @@
 ' ============================
 
 ' === Entités principales ===
-entity "Gare" as Gare {
+
+enum Jour_semaine{
+  Lundi
+  Mardi
+  Mercredi
+  Jeudi
+  Vendredi
+  Samedi
+  Dimanche
+}
+
+class "Gare" as Gare {
   nom : texte
   adresse : texte
   ville : texte
@@ -13,51 +24,54 @@ entity "Gare" as Gare {
   ' Clé artificielle
 }
 
-entity "Train" as Train {
+abstract "Train" as Train {
   *num_train : int {KEY}
 }
 
-entity "TGV" as TGV {
+class "TGV" as TGV {
   v_max : int
   wagon_bar : bool
   nb_places_1ere : int
   nb_places_2nde : int
 }
 
-entity "TER" as TER {
+class "TER" as TER {
   nb_places_1ere : int
   nb_places_2nde : int
 }
 
-entity "INTERCITE" as INTERCITE {
+class "INTERCITE" as INTERCITE {
 }
 
-entity "Ligne" as Ligne {
+class "Ligne" as Ligne {
   nom : texte
 }
 
-entity "LigneGare" as LigneGare {
+class "LigneGare" as LigneGare {
   ordre : int
 }
 
-entity "Voyage" as Voyage {
+class "Voyage" as Voyage {
   depart : time
   arrive : time
   duree : time
 }
 
-entity "Trajet" as Trajet {
+class "Trajet" as Trajet {
   gare_depart : string
   gare_arrivee : string
   gare_intermediaire : string
 }
 
-entity "Calendrier" as Calendrier {
+class "Calendrier" as Calendrier {
   jours_feries : date
-  jour : date
 }
 
-entity "Voyageur" as Voyageur {
+class Jour{
+  date : Jour_semaine
+}
+
+class "Voyageur" as Voyageur {
   nom : texte
   prenom : texte
   type : texte
@@ -66,33 +80,33 @@ entity "Voyageur" as Voyageur {
   statut : texte
 }
 
-entity "Reservation" as Reservation {
+class "Reservation" as Reservation {
   moyen_paiement : texte
 }
 
-entity "Billet" as Billet {
+class "Billet" as Billet {
   num_place : int
 }
 
-entity "Assurance" as Assurance {
+class "Assurance" as Assurance {
   annuler : bool
   modifier : bool
 }
 
-entity "Hotel" as Hotel {
+class "Hotel" as Hotel {
   nom : texte
   adresse : texte
   telephone : texte
   site_web : texte
 }
 
-entity "Taxi" as Taxi {
+class "Taxi" as Taxi {
   nom : texte
   telephone : texte
   site_web : texte
 }
 
-entity "TransportPublic" as TransportPublic {
+class "TransportPublic" as TransportPublic {
   reseau : texte
   lignes : texte
   site_web : texte
@@ -104,8 +118,8 @@ Train <|-- TER
 Train <|-- INTERCITE
 Train "1..*" -- "1" LigneGare : possède <
 Train "1..*" -- "1..*" Voyage : réalise >
-RefVoyageTrain -[Dashed]- Train
-RefVoyageTrain -[Dashed]- Voyage
+''RefVoyageTrain -[Dashed]- Train
+''RefVoyageTrain -[Dashed]- Voyage
 
 Gare "1..*" -- "1" LigneGare : dessert <
 Gare "1" -- "1..*" Hotel : propose >
@@ -113,9 +127,11 @@ Gare "1" -- "1..*" Taxi : propose >
 Gare "1" -- "1..*" TransportPublic : propose >
 
 LigneGare "1..*" -- "1" Voyage : comprend <
-Ligne <|-- LigneGare
+''Ligne <|-- LigneGare
+Ligne "1" -- "1..*" LigneGare : contient >
 
 Voyage "1..*" -- "1" Calendrier : suit >
+Calendrier "1" -- "0..*" Jour : inclut >
 Voyage "1" -- "1..*" Trajet : couvre >
 
 Trajet "1..*" -- "1" Billet : comporte <
