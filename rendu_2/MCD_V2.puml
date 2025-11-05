@@ -97,20 +97,23 @@ class "Hotel" as Hotel {
   nom : texte
   adresse : texte
   telephone : texte
-  site_web : texte
 }
 
 class "Taxi" as Taxi {
   nom : texte
   telephone : texte
-  site_web : texte
 }
 
 class "TransportPublic" as TransportPublic {
   reseau : texte
   lignes : texte
+}
+
+abstract Service{
   site_web : texte
 }
+
+
 
 ' === Associations ===
 Train <|-- TGV
@@ -122,13 +125,15 @@ Train "1..*" -- "1..*" Voyage : réalise >
 ''RefVoyageTrain -[Dashed]- Voyage
 
 Gare "1..*" -- "1" LigneGare : dessert <
-Gare "1" -- "1..*" Hotel : propose >
-Gare "1" -- "1..*" Taxi : propose >
-Gare "1" -- "1..*" TransportPublic : propose >
+Gare "1" -- "1..*" Service : propose >
+
+Service <|-- Hotel
+Service <|-- Taxi
+Service <|-- TransportPublic
 
 LigneGare "1..*" -- "1" Voyage : comprend <
 ''Ligne <|-- LigneGare
-Ligne "1" -- "1..*" LigneGare : contient >
+Ligne "1" -- "2..*" LigneGare : contient >
 
 Voyage "1..*" -- "1" Calendrier : suit >
 Calendrier "1" -- "0..*" Jour : inclut >
