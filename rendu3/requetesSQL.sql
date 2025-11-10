@@ -1,3 +1,19 @@
+-- Rebuild complet (DEV)
+BEGIN;
+
+-- 1) Nettoyage
+DROP VIEW IF EXISTS vue_reservations_completes, vue_voyage_details CASCADE;
+
+DROP TABLE IF EXISTS
+  Trajet, Billet, Assurance, Reservation, Voyageur,
+  TransportPublic, Taxi, Hotel,
+  RefVoyageTrain, Voyage, Jour, Calendrier,
+  INTERCITE, TER, TGV, Train,
+  LigneGare, Ligne, Gare
+CASCADE;
+
+DROP TYPE IF EXISTS jour_semaine CASCADE;
+
 
 CREATE TYPE jour_semaine AS ENUM (
     'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 
@@ -226,3 +242,99 @@ FROM Reservation r
 JOIN Voyageur v ON r.id_voyageur = v.id_voyageur
 LEFT JOIN Billet b ON r.id_reservation = b.id_reservation
 GROUP BY r.id_reservation, v.nom, v.prenom, r.moyen_paiement, r.date_reservation;
+
+
+-- === GARES ===
+INSERT INTO Gare (id_gare, nom, adresse, ville, zone_horaire)
+VALUES
+  (1,'Paris Gare de Lyon','20 Bd Diderot','Paris','Europe/Paris'),
+  (2,'Lyon Part-Dieu','5 Pl. Charles Béraudier','Lyon','Europe/Paris'),
+  (3,'Marseille Saint-Charles','Square Narvik','Marseille','Europe/Paris');
+
+-- === LIGNES ===
+INSERT INTO Ligne (id_ligne, nom) VALUES
+  (1,'Ligne Sud');
+
+-- === LIGNE ↔ GARE (ordre du parcours) ===
+INSERT INTO LigneGare (id_ligne, ordre, id_gare) VALUES
+  (1,1,1),  -- Paris
+  (1,2,2),  -- Lyon
+  (1,3,3);  -- Marseille
+
+-- === TRAINS & SOUS-TYPES ===
+INSERT INTO Train (num_train) VALUES (1001),(2001),(3001);
+
+INSERT INTO TGV (num_train, v_max, wagon_bar, nb_places_1ere, nb_places_2nde)
+VALUES (1001,320,TRUE,150,450);
+
+INSERT INTO TER (num_train, nb_places_1ere, nb_places_2nde)
+VALUES (2001,60,240);
+
+INSERT INTO INTERCITE (num_train) VALUES (3001);
+
+-- === CALENDRIER & JOURS ===
+INSERT INTO Calendrier (id_calendrier, jours_feries) VALUES
+  (1,'2025-01-01'::date),
+  (2,'2025-05-01'::date);
+
+INSERT INTO Jour (id_jour, id_calendrier, "date") VALUES
+  (1,1,'Lundi'), (2,1,'Mardi'), (3,1,'Mercredi'),
+  (4,1,'Jeudi'), (5,1,'Vendredi'), (6,1,'Samedi'), (7,1,'Dimanche');
+
+-- === VOYAGES ===
+INSERT INTO Voyage (id_voyage, depart, arrivee, duree, id_ligne, id_calendrier)
+VALUES
+  (1,'08:00','12:00','04:00'::interval,1,1),   -- Paris -> Marseille (via Lyon)
+  (2,'13:00','18:00','05:00'::interval,1,1);   -- second voyage sur la même ligne
+
+-- Voyage ↔ Train
+INSERT INTO RefVoyageTrain (id_voyage, num_train) VALUES
+  (1,1001),   -- TGV
+  (2,2001);   -- TER
+
+-- === SERVICES AUTOUR DES GARES ===
+INSERT INTO Hotel (id_hotel, nom, adresse, telephone, site_web, id_gare) VALUES
+  (1,'Hôtel Austerlitz','12 Rue de Lyon, 75012 Paris','0102030405',NULL,1),
+  (2,'Hôtel Part-Dieu','2 Rue Bouchut, 69003 Lyon','0472000000','https://hotel-part-dieu.example',2);
+
+INSERT INTO Taxi (id_taxi, nom, telephone, site_web, id_gare) VALUES
+  (1,'Taxi Paris Sud','0155555555',NULL,1),
+  (2,'Taxi Rhône','0488888888','https://taxi-rhone.example',2);
+
+INSERT INTO TransportPublic (id_tp, reseau, lignes, site_web, id_gare) VALUES
+  (1,'RATP','M1,M14,Bus 29','https://www.ratp.fr',1),
+  (2,'TCL','T1,T3,Bus C1','https://www.tcl.fr',2);
+
+-- === VOYAGEURS / RÉSERVATIONS / ASSURANCES / BILLETS ===
+INSERT INTO Voyageur (id_voyageur, nom, prenom, type, adresse, num_tel, statut) VALUES
+  (1,'Dupont','Alice','Adulte','10 Rue des Fleurs, Paris','0600000001','Fidèle'),
+  (2,'Martin','Karim','Etudiant','25 Rue Mercière, Lyon','0600000002','Nouveau');
+
+INSERT INTO Reservation (id_reservation, id_voyageur, moyen_paiement, date_reservation) VALUES
+  (1,1,'CB','2025-11-10 10:15:00'),
+  (2,2,'Especes','2025-11-10 11:00:00');
+
+INSERT INTO Assurance (id_assurance, annuler, modifier) VALUES
+  (1,TRUE,FALSE),
+  (2,FALSE,TRUE);
+
+INSERT INTO Billet (id_billet, id_reservation, id_assurance, num_place) VALUES
+  (1,1,1,12),     -- billet assuré
+  (2,1,NULL,13),  -- billet sans assurance
+  (3,2,2,5);      -- billet avec option "modifier"
+
+-- === TRAJETS (segments d’un billet sur une ligne ordonnée) ===
+-- Billet 1 : Paris (ordre 1) -> Lyon (ordre 2) sur le Voyage 1
+INSERT INTO Trajet (id_trajet, id_billet, id_voyage, rang, ordre_depart, ordre_arrivee) VALUES
+  (1,1,1,1,1,2);
+
+-- Billet 2 : Lyon (ordre 2) -> Marseille (ordre 3) sur le Voyage 1
+INSERT INTO Trajet (id_trajet, id_billet, id_voyage, rang, ordre_depart, ordre_arrivee) VALUES
+  (2,2,1,1,2,3);
+
+-- Billet 3 : Paris (1) -> Marseille (3) sur le Voyage 2 (TER)
+INSERT INTO Trajet (id_trajet, id_billet, id_voyage, rang, ordre_depart, ordre_arrivee) VALUES
+  (3,3,2,1,1,3);
+
+
+COMMIT;
