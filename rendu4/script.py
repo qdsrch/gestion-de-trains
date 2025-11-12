@@ -2,12 +2,25 @@ import psycopg2
 import display
 
 HOST = "localhost"
+DB   = "postgres"
 USER = "postgres"
-PASSWORD = "REDACTED"
-DATABASE = "postgres"
-conn = psycopg2.connect("host=%s dbname=%s user=%s password=%s" % (HOST, DATABASE, USER, PASSWORD))
-login = '1'
-while login != '0':
-  login = input("Entrez le login de l'étudiant recherché (entrez 0 pour sortir) : ")  
-  display.display(conn, login)
-conn.close()
+PWD  = "REDACTED"
+
+def main():
+    try:
+        conn = psycopg2.connect(host=HOST,port = 6543, dbname=DB, user=USER, password=PWD, sslmode="require")
+    except Exception as e:
+        print("❌ Connexion échouée:", e)
+        return
+    try:
+        while True:
+            login = input("\nEntrez votre login (admin/voyageur, 0 pour quitter) : ").strip()
+            if login == "0":
+                break
+            display.display(conn, login)
+    finally:
+        conn.close()
+        print("✅ Connexion fermée.")
+
+if __name__ == "__main__":
+    main()
