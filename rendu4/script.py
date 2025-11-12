@@ -2,13 +2,13 @@ import psycopg2
 import display
 
 HOST = "localhost"
-DB   = "postgres"
+DB   = "gestion_trains"
 USER = "postgres"
 PWD  = "REDACTED"
 
 def main():
     try:
-        conn = psycopg2.connect(host=HOST,port = 6543, dbname=DB, user=USER, password=PWD, sslmode="require")
+        conn = psycopg2.connect(host=HOST, dbname=DB, user=USER, password=PWD, sslmode="require")
     except Exception as e:
         print("❌ Connexion échouée:", e)
         return
