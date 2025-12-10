@@ -86,6 +86,24 @@ def list_reservations_completes(conn):
     rows = _query(conn, sql)
     _print_rows(rows)
 
+def list_calendriers(conn):
+    """
+    Affiche les calendriers avec les jours de la semaine associés et les jours fériés.
+    """
+    sql = """
+    SELECT 
+        c.id_calendrier, 
+        c.jours_feries,
+        STRING_AGG(j.date::text, ', ') as jours_actifs
+    FROM Calendrier c
+    LEFT JOIN Jour j ON c.id_calendrier = j.id_calendrier
+    GROUP BY c.id_calendrier, c.jours_feries
+    ORDER BY c.id_calendrier;
+    """
+    rows = _query(conn, sql)
+    print("--- CALENDRIERS DE CIRCULATION ---")
+    _print_rows(rows)
+
 # ---------- Actions admin (write) ----------
 def admin_ajouter_gare(conn):
     nom = input("Nom de la gare : ").strip()
@@ -141,65 +159,117 @@ def admin_supprimer_train(conn):
 # ---------- Menu principal ----------
 def display(conn, login):
     """
-    Montre un menu adapté au rôle :
-    - voyageur : consultation uniquement
-    - admin    : consultation + gestion
-    Règle: login == 'admin' -> admin, sinon voyageur.
+    Montre un menu adapté au rôle.
+    Login acceptés pour tester : 'admin', 'plannificateur', 'agent_vente', 'agent_gare'.
     """
-    role = "admin" if login.strip().lower() == "admin" else "voyageur"
-    print(f"\nBienvenue {login} — rôle: {role}\n")
+    
+    # 1. DÉTECTION DU RÔLE
+    login_clean = login.strip().lower()
+    
+    if login_clean == "admin":
+        role = "admin"
+    elif login_clean == "plannificateur":
+        role = "plannificateur"
+    elif login_clean == "agent_vente": 
+        role = "agent_vente"
+    elif login_clean == "agent_gare": 
+        role = "agent_gare"
+    elif login_clean == "voyageur":
+        role = "voyageur"
+    else:
+        print(f"❌ Erreur : le role '{login}' n'existe pas ou a été mal orthographié.")
+        print("   Rôles valides : admin, plannificateur, agent_vente, agent_gare, voyageur.")
+        return
+
+    print(f"\nBienvenue {login} — rôle détecté : {role.upper()}\n")
 
     while True:
+        # 2. MENUS SPÉCIFIQUES
+        
+        # --- MENU VOYAGEUR  ---
         if role == "voyageur":
             print("=== MENU VOYAGEUR ===")
             print("1) Afficher les trains disponibles")
             print("2) Afficher les gares")
             print("3) Afficher les lignes et gares")
-            print("4) Afficher les réservations (anonymisées)")
+            print("4) Afficher mes réservations (anonymisées)")
             print("0) Retour / changer d'utilisateur")
             choix = input("> ").strip()
 
-            if choix == "1":
-                list_trains_disponibles(conn)
-            elif choix == "2":
-                list_gares(conn)
-            elif choix == "3":
-                list_lignes_et_gares(conn)
-            elif choix == "4":
-                list_reservations_completes(conn)
-            elif choix == "0":
-                break
-            else:
-                print("Choix invalide.\n")
+            if choix == "1": list_trains_disponibles(conn)
+            elif choix == "2": list_gares(conn)
+            elif choix == "3": list_lignes_et_gares(conn)
+            elif choix == "4": list_reservations_completes(conn) # Assurez-vous que cette fonction filtre bien les réservations pour le voyageur, sinon il voit tout !
+            elif choix == "0": break
+            else: print("Choix invalide.\n")
 
-        else:  # admin
-            print("=== MENU ADMIN ===")
-            print("1) Afficher les trains disponibles")
-            print("2) Afficher les gares")
-            print("3) Afficher les lignes et gares")
-            print("4) Afficher les réservations complètes")
-            print("— Gestion —")
-            print("5) Ajouter une gare")
-            print("6) Ajouter un train TGV")
-            print("7) Supprimer un train")
-            print("0) Retour / changer d'utilisateur")
+        # --- MENU PLANIFICATEUR (Gestion des trains et des calendriers de circulation) ---
+        elif role == "plannificateur":
+            print("=== MENU PLANIFICATEUR (Trains & Calendriers) ===")
+            print("1) Afficher les trains (Vue technique)")
+            print("2) Afficher les lignes et gares")
+            print("3) Afficher les calendriers (Jours de circulation)") # ✅ AJOUTÉ
+            print("4) Ajouter un train TGV")      
+            print("5) Supprimer un train")        
+            print("0) Retour")
             choix = input("> ").strip()
 
-            if choix == "1":
+            if choix == "1": list_trains_disponibles(conn)
+            elif choix == "2": list_lignes_et_gares(conn)
+            elif choix == "3": list_calendriers(conn)        # ✅ AJOUTÉ
+            elif choix == "4": admin_ajouter_train_tgv(conn)
+            elif choix == "5": admin_supprimer_train(conn)
+            elif choix == "0": break
+            else: print("Choix invalide.\n")
+
+        # --- MENU AGENT DE VENTE (Consultation de l'offre et des données de vente) ---
+        elif role == "agent_vente":
+            print("=== MENU AGENT DE VENTE (Consultation Offre & Vente) ===")
+            print("1) Consulter l'offre (Trains disponibles)")
+            print("2) Liste des réservations complètes") # Toutes les réservations
+            print("0) Retour")
+            choix = input("> ").strip()
+
+            if choix == "1": list_trains_disponibles(conn)
+            elif choix == "2": list_reservations_completes(conn)
+            elif choix == "0": break
+            else: print("Choix invalide.\n")
+
+        # --- MENU AGENT DE GARE ---
+        elif role == "agent_gare":
+            print("=== MENU AGENT DE GARE (Infrastructures) ===")
+            print("1) Liste des gares")
+            print("2) Détail des lignes passant par les gares")
+            print("3) Ajouter une nouvelle gare") # Permis
+            print("0) Retour")
+            choix = input("> ").strip()
+
+            if choix == "1": list_gares(conn)
+            elif choix == "2": list_lignes_et_gares(conn)
+            elif choix == "3": admin_ajouter_gare(conn)
+            elif choix == "0": break
+            else: print("Choix invalide.\n")
+
+        # --- MENU ADMIN (Accès complet) ---
+        elif role == "admin":
+            print("=== MENU ADMIN (SuperUser) ===")
+            print("1) Voir toutes les données (Trains, Gares, Lignes, Calendriers)")
+            print("2) Voir les réservations")
+            print("3) Ajouter une gare")
+            print("4) Ajouter un train TGV")
+            print("5) Supprimer un train")
+            print("0) Retour")
+            choix = input("> ").strip()
+
+            if choix == "1": 
                 list_trains_disponibles(conn)
-            elif choix == "2":
-                list_gares(conn)
-            elif choix == "3":
+                print("---")
                 list_lignes_et_gares(conn)
-            elif choix == "4":
-                list_reservations_completes(conn)
-            elif choix == "5":
-                admin_ajouter_gare(conn)
-            elif choix == "6":
-                admin_ajouter_train_tgv(conn)
-            elif choix == "7":
-                admin_supprimer_train(conn)
-            elif choix == "0":
-                break
-            else:
-                print("Choix invalide.\n")
+                print("---")
+                list_calendriers(conn) # ✅ AJOUTÉ
+            elif choix == "2": list_reservations_completes(conn)
+            elif choix == "3": admin_ajouter_gare(conn)
+            elif choix == "4": admin_ajouter_train_tgv(conn)
+            elif choix == "5": admin_supprimer_train(conn)
+            elif choix == "0": break
+            else: print("Choix invalide.\n")

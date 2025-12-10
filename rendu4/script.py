@@ -14,7 +14,7 @@ def main():
         return
     try:
         while True:
-            login = input("\nEntrez votre login (admin/voyageur, 0 pour quitter) : ").strip()
+            login = input("\nEntrez votre login (admin/ plannificateur/ agent_vente/ voyageur/ agent_gare, 0 pour quitter) : ").strip()
             if login == "0":
                 break
             display.display(conn, login)
