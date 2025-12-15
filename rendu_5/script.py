@@ -10,7 +10,7 @@ def main():
     try:
         conn = psycopg2.connect(host=HOST, dbname=DB, user=USER, password=PWD, sslmode="require")
     except Exception as e:
-        print("❌ Connexion échouée:", e)
+        print("Connexion échouée:", e)
         return
     try:
         while True:
@@ -20,7 +20,7 @@ def main():
             display.display(conn, login)
     finally:
         conn.close()
-        print("✅ Connexion fermée.")
+        print("Connexion fermée.")
 
 if __name__ == "__main__":
     main()
