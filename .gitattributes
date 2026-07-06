@@ -1,0 +1,9 @@
+# Normalise les fins de ligne (supprime les avertissements CRLF/LF)
+* text=auto
+
+# Fichiers binaires : aucune conversion de fins de ligne
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.gz  binary

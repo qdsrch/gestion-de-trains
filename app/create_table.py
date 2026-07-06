@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import psycopg2 as psycopg
 
 # Note : On découpe le script en plusieurs transactions (BEGIN...COMMIT)
@@ -308,11 +309,11 @@ SELECT setval('transportpublic_id_tp_seq', (SELECT MAX(id_tp) FROM TransportPubl
 COMMIT;
 """
 
-HOST     = "localhost"           
-DBNAME   = "gestion_trains"
-USER     = "postgres"
-PASSWORD = "REDACTED"
-SSLMODE  = "require"             
+HOST     = os.environ.get("NF18_DB_HOST", "localhost")
+DBNAME   = os.environ.get("NF18_DB_NAME", "gestion_trains")
+USER     = os.environ.get("NF18_DB_USER", "postgres")
+PASSWORD = os.environ.get("NF18_DB_PASSWORD", "")
+SSLMODE  = os.environ.get("NF18_DB_SSLMODE", "prefer")
 
 def run():
     try:
@@ -320,9 +321,10 @@ def run():
         # écrits en SQL soient respectés et gèrent les frontières de transactions.
         conn = psycopg.connect(
             host=HOST, dbname=DBNAME, user=USER, password=PASSWORD,
-            sslmode=SSLMODE, autocommit=True 
+            sslmode=SSLMODE,
         )
         
+        conn.autocommit = True
         cur = conn.cursor()
         cur.execute(SCHEMA_SQL)
         

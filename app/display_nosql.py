@@ -1,13 +1,15 @@
 # display_nosql.py - Affichage des requêtes NoSQL en tableaux
+import os
 import psycopg2
 from psycopg2.extras import RealDictCursor
 import json
 
 # Configuration connexion
-HOST = "localhost"
-DB   = "gestion_trains"
-USER = "postgres"
-PWD  = "REDACTED"
+HOST = os.environ.get("NF18_DB_HOST", "localhost")
+DB   = os.environ.get("NF18_DB_NAME", "gestion_trains")
+USER = os.environ.get("NF18_DB_USER", "postgres")
+PWD  = os.environ.get("NF18_DB_PASSWORD", "")
+SSL  = os.environ.get("NF18_DB_SSLMODE", "prefer")
 
 def _query(conn, sql, params=None):
     """Exécute une requête et retourne les résultats."""
@@ -140,7 +142,7 @@ def query_all_reservations_details(conn):
 def main():
     """Menu principal pour afficher les requêtes NoSQL."""
     try:
-        conn = psycopg2.connect(host=HOST, dbname=DB, user=USER, password=PWD, sslmode="require")
+        conn = psycopg2.connect(host=HOST, dbname=DB, user=USER, password=PWD, sslmode=SSL)
         print("✅ Connexion réussie à la base de données!")
     except Exception as e:
         print("❌ Connexion échouée:", e)

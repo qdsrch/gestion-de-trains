@@ -160,7 +160,7 @@ def admin_supprimer_train(conn):
 def display(conn, login):
     """
     Montre un menu adapté au rôle.
-    Login acceptés pour tester : 'admin', 'plannificateur', 'agent_vente', 'agent_gare'.
+    Login acceptés pour tester : 'admin', 'planificateur', 'agent_vente', 'agent_gare'.
     """
     
     # 1. DÉTECTION DU RÔLE
@@ -168,8 +168,8 @@ def display(conn, login):
     
     if login_clean == "admin":
         role = "admin"
-    elif login_clean == "plannificateur":
-        role = "plannificateur"
+    elif login_clean == "planificateur":
+        role = "planificateur"
     elif login_clean == "agent_vente": 
         role = "agent_vente"
     elif login_clean == "agent_gare": 
@@ -178,7 +178,7 @@ def display(conn, login):
         role = "voyageur"
     else:
         print(f"❌ Erreur : le role '{login}' n'existe pas ou a été mal orthographié.")
-        print("   Rôles valides : admin, plannificateur, agent_vente, agent_gare, voyageur.")
+        print("   Rôles valides : admin, planificateur, agent_vente, agent_gare, voyageur.")
         return
 
     print(f"\nBienvenue {login} — rôle détecté : {role.upper()}\n")
@@ -192,19 +192,19 @@ def display(conn, login):
             print("1) Afficher les trains disponibles")
             print("2) Afficher les gares")
             print("3) Afficher les lignes et gares")
-            print("4) Afficher mes réservations (anonymisées)")
+            print("4) Afficher les réservations")
             print("0) Retour / changer d'utilisateur")
             choix = input("> ").strip()
 
             if choix == "1": list_trains_disponibles(conn)
             elif choix == "2": list_gares(conn)
             elif choix == "3": list_lignes_et_gares(conn)
-            elif choix == "4": list_reservations_completes(conn) # Assurez-vous que cette fonction filtre bien les réservations pour le voyageur, sinon il voit tout !
+            elif choix == "4": list_reservations_completes(conn)
             elif choix == "0": break
             else: print("Choix invalide.\n")
 
         # --- MENU PLANIFICATEUR (Gestion des trains et des calendriers de circulation) ---
-        elif role == "plannificateur":
+        elif role == "planificateur":
             print("=== MENU PLANIFICATEUR (Trains & Calendriers) ===")
             print("1) Afficher les trains (Vue technique)")
             print("2) Afficher les lignes et gares")
